@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Build / packaging (PyInstaller) — mais PAS build/windows (scripts)
+/build/*
+!/build/windows/
+/dist/
+*.exe
+*.spec.bak
+
+# Fichiers de téléchargement temporaires
+*.part
+*.tmp
+
+# État local (jamais dans le dépôt)
+.downloader-win/
+state.json

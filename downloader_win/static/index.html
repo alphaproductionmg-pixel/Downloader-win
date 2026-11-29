@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1DM Win — Gestionnaire de téléchargements</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f81f7'/%3E%3Cpath d='M32 14v24m0 0l-10-10m10 10l10-10M16 46h32' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="26" height="26"><path d="M32 12v26m0 0l-11-11m11 11l11-11M14 48h36" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    </div>
+    <div class="brand-text">
+      <h1>1DM Win</h1>
+      <span class="sub">Gestionnaire de téléchargements</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="speed-pill" id="global-speed" title="Vitesse totale">—</div>
+    <button class="icon-btn" id="btn-pause-all" title="Tout mettre en pause">⏸</button>
+    <button class="icon-btn" id="btn-resume-all" title="Tout reprendre">▶</button>
+    <button class="icon-btn" id="btn-open-dir" title="Ouvrir le dossier de téléchargement">📂</button>
+  </div>
+</header>
+
+<section class="addbar">
+  <div class="add-row">
+    <textarea id="url-input" rows="1" spellcheck="false"
+      placeholder="Collez une ou plusieurs URLs (http / https)…"></textarea>
+    <div class="add-buttons">
+      <button class="btn ghost" id="btn-paste" title="Coller depuis le presse-papiers">📋 Coller</button>
+      <button class="btn primary" id="btn-add">⬇ Télécharger</button>
+    </div>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="active">📥 Téléchargements <span class="badge" id="count-active">0</span></button>
+  <button class="tab" data-tab="history">✅ Historique <span class="badge" id="count-history">0</span></button>
+  <button class="tab" data-tab="settings">⚙ Paramètres</button>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Rechercher…" autocomplete="off">
+  </div>
+</nav>
+
+<main>
+  <!-- ============ Téléchargements en cours ============ -->
+  <section id="tab-active">
+    <div class="list" id="list-active"></div>
+    <div class="empty" id="empty-active">
+      <div class="empty-icon">⬇</div>
+      <p>Aucun téléchargement</p>
+      <span>Collez une URL ci-dessus pour commencer.<br>Multi-connexions, reprise automatique, file d'attente.</span>
+    </div>
+  </section>
+
+  <!-- ============ Historique ============ -->
+  <section id="tab-history" hidden>
+    <div class="list" id="list-history"></div>
+    <div class="empty" id="empty-history">
+      <div class="empty-icon">✅</div>
+      <p>L'historique est vide</p>
+      <span>Les fichiers terminés apparaîtront ici.</span>
+    </div>
+  </section>
+
+  <!-- ============ Paramètres ============ -->
+  <section id="tab-settings" hidden>
+    <div class="settings">
+      <h2>Paramètres</h2>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Dossier de téléchargement</strong>
+          <span>Laissez vide pour utiliser <code>~/Downloads/1DMWin</code></span>
+        </div>
+        <div class="setting-control grow">
+          <input type="text" id="set-download-dir" placeholder="Dossier de destination…">
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Téléchargements simultanés</strong>
+          <span>Nombre de fichiers téléchargés en même temps</span>
+        </div>
+        <div class="setting-control">
+          <input type="number" id="set-max-concurrent" min="1" max="10">
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Connexions par fichier</strong>
+          <span>Segments HTTP parallèles (accélération)</span>
+        </div>
+        <div class="setting-control">
+          <input type="number" id="set-connections" min="1" max="16">
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Limite de vitesse globale</strong>
+          <span>En Kio/s — <code>0</code> pour illimité</span>
+        </div>
+        <div class="setting-control">
+          <input type="number" id="set-speed-limit" min="0" step="50">
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Nouveaux essais automatiques</strong>
+          <span>En cas d'erreur transitoire (réseau…)</span>
+        </div>
+        <div class="setting-control">
+          <input type="number" id="set-retries" min="0" max="10">
+        </div>
+      </div>
+
+      <div class="setting-row check">
+        <div class="setting-label">
+          <strong>Reprise automatique au démarrage</strong>
+          <span>Reprendre les téléchargements interrompus</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-auto-resume"><span></span>
+        </label>
+      </div>
+
+      <div class="setting-row check">
+        <div class="setting-label">
+          <strong>Notifications</strong>
+          <span>Prévenir quand un téléchargement se termine</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-notifications"><span></span>
+        </label>
+      </div>
+
+      <div class="settings-actions">
+        <button class="btn primary" id="btn-save-settings">💾 Enregistrer</button>
+        <button class="btn ghost" id="btn-open-dir-2">📂 Ouvrir le dossier</button>
+      </div>
+
+      <div class="about">
+        <span id="app-version">1DM Win</span> — Téléchargements HTTP(S) uniquement.
+        <strong>Aucun support des torrents.</strong>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="foot-active">0 en cours</span>
+  <span class="dot">•</span>
+  <span id="foot-queued">0 en attente</span>
+  <span class="dot">•</span>
+  <span id="foot-speed">—</span>
+  <span class="spacer"></span>
+  <span id="foot-dir" title=""></span>
+</footer>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal">
+    <h3 id="modal-title">Confirmer</h3>
+    <p id="modal-text"></p>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
