@@ -1,0 +1,2 @@
+# Dépendances de construction uniquement (Windows)
+pyinstaller>=6.5
