@@ -1,7 +1,8 @@
 name: Build Windows Installer
 
 on:
-  push:                # toutes les branches : build à chaque push
+  push:                # toutes les branches + tags v*
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
