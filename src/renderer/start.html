@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Nouvel onglet — OpenDM</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: radial-gradient(1200px 700px at 50% -10%, #1d2a4d 0%, #0f1420 60%);
+      color: #e8edf7;
+      font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    .logo {
+      width: 72px; height: 72px; border-radius: 18px;
+      background: linear-gradient(135deg, #4f8cff, #9b5cff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; box-shadow: 0 16px 50px rgba(79, 140, 255, .35);
+    }
+    h1 { margin: 0; font-size: 26px; letter-spacing: .4px; }
+    p { margin: 0; color: #93a0b8; text-align: center; max-width: 520px; }
+    form {
+      display: flex; gap: 8px; width: min(620px, 90vw);
+    }
+    input {
+      flex: 1; padding: 13px 16px; border-radius: 12px;
+      border: 1px solid #27314a; background: #151c2c; color: #e8edf7;
+      font-size: 15px; outline: none;
+    }
+    input:focus { border-color: #4f8cff; }
+    button {
+      padding: 13px 22px; border-radius: 12px; border: 0; cursor: pointer;
+      background: linear-gradient(135deg, #4f8cff, #9b5cff); color: #fff;
+      font-size: 14.5px; font-weight: 600;
+    }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 640px; }
+    .links a {
+      color: #cbd6ee; text-decoration: none; font-size: 13.5px;
+      background: #151c2c; border: 1px solid #27314a;
+      padding: 8px 14px; border-radius: 999px;
+    }
+    .links a:hover { border-color: #4f8cff; color: #fff; }
+    .hint { font-size: 12.5px; color: #6b7a99; }
+  </style>
+</head>
+<body>
+  <div class="logo">⬇</div>
+  <h1>OpenDM</h1>
+  <p>Naviguez librement : tout fichier sur lequel vous cliquez est capturé
+     par le gestionnaire et téléchargé <strong>sans limite</strong>.</p>
+  <form action="https://www.google.com/search" method="get" target="_self">
+    <input name="q" placeholder="Rechercher sur le web…" autocomplete="off" autofocus>
+    <button type="submit">Rechercher</button>
+  </form>
+  <div class="links">
+    <a href="https://www.youtube.com">YouTube</a>
+    <a href="https://www.google.com">Google</a>
+    <a href="https://github.com">GitHub</a>
+    <a href="https://www.wikipedia.org">Wikipédia</a>
+    <a href="https://soundcloud.com">SoundCloud</a>
+    <a href="https://www.archive.org">Internet Archive</a>
+  </div>
+  <div class="hint">Astuce : le bouton « 🔗 Liens » de la barre d'adresse capture tous les liens de la page.</div>
+</body>
+</html>

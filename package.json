@@ -1,0 +1,70 @@
+{
+  "name": "open-dm",
+  "productName": "OpenDM",
+  "version": "1.0.0",
+  "description": "Gestionnaire de téléchargements illimité pour Windows — multi-segments, navigateur intégré, sans publicité ni limites",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "author": {
+    "name": "alphaproductionmg-pixel",
+    "email": "alphaproductionmg-pixel@users.noreply.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alphaproductionmg-pixel/Downloader-win.git"
+  },
+  "homepage": "https://github.com/alphaproductionmg-pixel/Downloader-win#readme",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build:win": "electron-builder --win --x64",
+    "pack:win": "electron-packager . OpenDM --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/dist\" --ignore=\"^/test\" --ignore=\"^/\\.git\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "mg.alphaproduction.opendm",
+    "productName": "OpenDM",
+    "npmRebuild": false,
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenDM",
+      "artifactName": "OpenDM-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "OpenDM-Portable-${version}.${ext}"
+    }
+  }
+}
