@@ -17,7 +17,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
-    "build:win": "electron-builder --win --x64",
+    "build:win": "electron-builder --win --x64 --publish never",
     "pack:win": "electron-packager . OpenDM --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/dist\" --ignore=\"^/test\" --ignore=\"^/\\.git\""
   },
   "devDependencies": {
