@@ -36,14 +36,42 @@ jobs:
         run: npm ci
       - name: Tests
         run: npm test
+
       - name: Construction (installateur NSIS + portable)
-        run: npm run build:win
+        id: buildwin
+        shell: bash
+        run: |
+          set -o pipefail
+          if npm run build:win 2>&1 | tee build.log; then
+            echo "Construction reussie"
+            exit 0
+          else
+            ERR=$(grep -iE "error|ERR_|cannot|failed|⨯|cause" build.log | tail -60 | sed 's/$/%0A/' | tr -d '\n')
+            if [ -z "$ERR" ]; then
+              ERR=$(tail -c 8000 build.log | sed 's/$/%0A/' | tr -d '\n')
+            fi
+            echo "::error title=Échec electron-builder::$ERR"
+            exit 1
+          fi
+
+      - name: Repli portable (dossier exécutable)
+        if: failure()
+        shell: bash
+        run: |
+          npx --no-install electron-packager . OpenDM --platform=win32 --arch=x64 --out=dist --overwrite
+          7z a dist/OpenDM-Portable.zip dist/OpenDM-win32-x64 >/dev/null
+          ls -la dist
+
       - name: Publier l'artefact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: OpenDM-Windows-x64
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.zip
           if-no-files-found: error
+
       - name: Créer la release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
