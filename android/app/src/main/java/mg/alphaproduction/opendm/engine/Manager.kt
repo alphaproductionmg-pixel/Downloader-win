@@ -52,6 +52,21 @@ class Manager private constructor(private val app: Context) {
     private var savePending = false
     private val hasUrlIndex = HashSet<String>()
 
+    // Déclaré avant init : l'ordre d'initialisation des propriétés compte.
+    private val tickRunnable = object : Runnable {
+        override fun run() {
+            var anyActive = false
+            for (t in tasks) {
+                if (t.status == Status.ACTIVE) {
+                    t.tickSpeed()
+                    anyActive = true
+                }
+            }
+            if (anyActive) notifyUi()
+            mainHandler.postDelayed(this, 500)
+        }
+    }
+
     init {
         load()
         mainHandler.post { maybeStart() }
@@ -262,20 +277,6 @@ class Manager private constructor(private val app: Context) {
     // --------------------------------------------------------------- vitesse
 
     fun globalSpeed(): Long = tasks.filter { it.status == Status.ACTIVE }.sumOf { it.speed }
-
-    private val tickRunnable = object : Runnable {
-        override fun run() {
-            var anyActive = false
-            for (t in tasks) {
-                if (t.status == Status.ACTIVE) {
-                    t.tickSpeed()
-                    anyActive = true
-                }
-            }
-            if (anyActive) notifyUi()
-            mainHandler.postDelayed(this, 500)
-        }
-    }
 
     // ---------------------------------------------------------- notifications
 

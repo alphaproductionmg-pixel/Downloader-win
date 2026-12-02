@@ -59,7 +59,8 @@ class SettingsFragment : Fragment() {
         retries.setOnFocusChangeListener { _, hasFocus -> if (!hasFocus) commitNumbers() }
 
         notif.setOnCheckedChangeListener { _, checked ->
-            Manager.get(requireContext()).updateSettings { notifications = checked }
+            val value = checked
+            Manager.get(requireContext()).updateSettings { this.notifications = value }
         }
         clipboard.setOnCheckedChangeListener { _, checked ->
             val value = checked
@@ -87,9 +88,9 @@ class SettingsFragment : Fragment() {
         val lim = limit.text.toString().toIntOrNull()
         val ret = retries.text.toString().toIntOrNull()
         manager.updateSettings {
-            if (conc != null) maxConcurrent = conc.coerceAtLeast(0)
-            if (lim != null) limitKbps = lim.coerceAtLeast(0)
-            if (ret != null) retries = ret.coerceIn(0, 50)
+            if (conc != null) this.maxConcurrent = conc.coerceAtLeast(0)
+            if (lim != null) this.limitKbps = lim.coerceAtLeast(0)
+            if (ret != null) this.retries = ret.coerceIn(0, 50)
         }
     }
 

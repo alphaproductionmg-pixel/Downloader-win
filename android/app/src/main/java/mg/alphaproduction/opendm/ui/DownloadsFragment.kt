@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import mg.alphaproduction.opendm.R
+import mg.alphaproduction.opendm.engine.DownloadTask
 import mg.alphaproduction.opendm.engine.Files
 import mg.alphaproduction.opendm.engine.Manager
 import mg.alphaproduction.opendm.engine.Status

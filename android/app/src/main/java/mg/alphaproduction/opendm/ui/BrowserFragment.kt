@@ -64,7 +64,6 @@ class BrowserFragment : Fragment() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
-            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY
             settings.userAgentString =
                 "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
             webViewClient = object : WebViewClient() {
@@ -86,8 +85,9 @@ class BrowserFragment : Fragment() {
             }
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.INVISIBLE else View.VISIBLE
+                    this@BrowserFragment.progress.setProgress(newProgress)
+                    this@BrowserFragment.progress.visibility =
+                        if (newProgress >= 100) View.INVISIBLE else View.VISIBLE
                 }
             }
             // Toute demande de téléchargement du WebView est capturée.

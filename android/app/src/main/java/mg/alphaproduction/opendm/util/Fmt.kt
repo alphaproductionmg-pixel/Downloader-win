@@ -7,7 +7,7 @@ import java.util.Locale
 object Fmt {
 
     fun bytes(n: Long): String {
-        if (!n.isFinite() || n <= 0) return "0 o"
+        if (n <= 0) return "0 o"
         var v = n.toDouble()
         val units = arrayOf("o", "Ko", "Mo", "Go", "To")
         var i = 0
