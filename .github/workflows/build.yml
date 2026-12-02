@@ -104,7 +104,10 @@ jobs:
           if gradle -p android testDebugUnitTest 2>&1 | tee android-test.log; then
             exit 0
           else
-            ERR=$(grep -iE "^e:|error:|FAILED|Exception" android-test.log | tail -60 | sed 's/$/%0A/' | tr -d '\n')
+            ERR=$(grep -iE "^e:|error:|FAILED|Exception|AssertionError|délai|erreur:" android-test.log | tail -80 | sed 's/$/%0A/' | tr -d '\n')
+            if [ -z "$ERR" ]; then
+              ERR=$(tail -c 8000 android-test.log | sed 's/$/%0A/' | tr -d '\n')
+            fi
             echo "::error title=Échec des tests Android::$ERR"
             exit 1
           fi

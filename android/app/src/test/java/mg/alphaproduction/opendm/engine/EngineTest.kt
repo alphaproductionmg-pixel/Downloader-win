@@ -174,13 +174,14 @@ class EngineTest {
     }
 
     private fun awaitTerminal(task: DownloadTask, seconds: Long = 30): Status {
-        if (task.isTerminal) return task.status
         val latch = CountDownLatch(1)
         val prev = task.onStateChange
+        // handler AVANT la vérification : aucun événement ne peut être perdu.
         task.onStateChange = { t ->
             prev?.invoke(t)
             if (t.isTerminal) latch.countDown()
         }
+        if (task.isTerminal) latch.countDown()
         assertTrue(
             "délai dépassé (état=${task.status}, erreur=${task.error})",
             latch.await(seconds, TimeUnit.SECONDS)
@@ -249,10 +250,14 @@ class EngineTest {
         }
         assertTrue("aucune progression", task.received > 0)
         task.pause()
+        // handler AVANT la vérification d'état : pas d'événement perdu.
+        val pausedLatch = CountDownLatch(1)
+        task.onStateChange = { t -> if (t.status == Status.PAUSED) pausedLatch.countDown() }
         if (task.status != Status.PAUSED) {
-            val pausedLatch = CountDownLatch(1)
-            task.onStateChange = { t -> if (t.status == Status.PAUSED) pausedLatch.countDown() }
-            assertTrue(pausedLatch.await(10, TimeUnit.SECONDS))
+            assertTrue(
+                "pause non observée (état=${task.status}, erreur=${task.error})",
+                pausedLatch.await(10, TimeUnit.SECONDS)
+            )
         }
         assertEquals(Status.PAUSED, task.status)
         assertTrue(File(task.dirPath, ".${task.filename}.${task.id}.part").exists())
