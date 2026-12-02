@@ -5,12 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import mg.alphaproduction.opendm.engine.Manager
+import mg.alphaproduction.opendm.util.BlockedHosts
 
 class OpenDmApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
         createChannels()
+        BlockedHosts.init(this)
         Manager.get(this)
     }
 

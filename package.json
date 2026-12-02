@@ -1,7 +1,7 @@
 {
   "name": "open-dm",
   "productName": "OpenDM",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Gestionnaire de téléchargements illimité pour Windows — multi-segments, navigateur intégré, sans publicité ni limites",
   "main": "src/main/main.js",
   "license": "MIT",

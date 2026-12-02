@@ -129,14 +129,29 @@ object AdBlock {
         return false
     }
 
-    /** Vrai si l'URL pointe vers un domaine publicitaire / traqueur. */
+    /** Hôte de l'URL, ou null si illisible. */
+    fun hostOf(url: String): String? = try {
+        URI(url.trim()).host
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Signatures de chemin : pubs/traqueurs servis en first-party (faux positifs rares). */
+    private val PATH_PATTERNS = listOf(
+        "/pagead/", "/adsbygoogle", "/adserver", "/adsense/", "/popunder",
+        "/adframe", "/ads.php", "/ad.php", "/bannerad", "/securepubads", "/gampad/"
+    )
+
+    /** Vrai si l'URL pointe vers un domaine publicitaire / traqueur (domaine ou chemin). */
     fun isBlocked(url: String): Boolean {
-        val host = try {
-            URI(url.trim()).host
+        if (hostBlocked(hostOf(url))) return true
+        val path = try {
+            URI(url.trim()).path ?: ""
         } catch (_: Exception) {
-            null
+            ""
         }
-        return hostBlocked(host)
+        val p = path.lowercase()
+        return PATH_PATTERNS.any { p.contains(it) }
     }
 
     /** CSS cosmétique : masque les emplacements publicitaires restés vides. */
