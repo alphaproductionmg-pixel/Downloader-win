@@ -1,9 +1,7 @@
 package mg.alphaproduction.opendm.ui
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.os.Bundle
-import android.os.Message
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -68,7 +66,6 @@ class BrowserFragment : Fragment() {
         webView?.apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.setSupportMultipleWindows(true)
             settings.mediaPlaybackRequiresUserGesture = false
             settings.userAgentString =
                 "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -80,6 +77,12 @@ class BrowserFragment : Fragment() {
                     val url = request?.url?.toString() ?: return false
                     // Navigation vers une pub/traqueur → on n'y va pas.
                     if (AdBlock.isBlocked(url)) return true
+                    // Pop-ups vides (about:, javascript:, data:) → avales.
+                    if (url.startsWith("about:", true) || url.startsWith("javascript:", true) ||
+                        url.startsWith("data:", true) || url.startsWith("blob:", true)
+                    ) {
+                        return true
+                    }
                     if (Files.hasDownloadableExt(url)) {
                         download(url, null)
                         return true
@@ -109,29 +112,6 @@ class BrowserFragment : Fragment() {
                     this@BrowserFragment.progress.setProgress(newProgress)
                     this@BrowserFragment.progress.visibility =
                         if (newProgress >= 100) View.INVISIBLE else View.VISIBLE
-                }
-
-                // Pop-up : les pubs sont avales, les liens normaux s'ouvrent
-                // dans l'onglet courant.
-                override fun onCreateWindow(
-                    view: WebView?,
-                    isDialog: Boolean,
-                    isUserGesture: Boolean,
-                    resultMsg: Message?
-                ): Boolean {
-                    val transport = resultMsg?.obj as? WebView.WebTransport ?: return false
-                    val ctx = view?.context ?: return false
-                    val temp = WebView(ctx)
-                    temp.webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(v: WebView?, url: String?, favicon: Bitmap?) {
-                            v?.stopLoading()
-                            if (url != null && url.startsWith("http") && !AdBlock.isBlocked(url)) {
-                                webView?.loadUrl(url)
-                            }
-                        }
-                    }
-                    transport.webView = temp
-                    return true
                 }
             }
             // Toute demande de téléchargement du WebView est capturée.
