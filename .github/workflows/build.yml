@@ -109,6 +109,14 @@ jobs:
               ERR=$(tail -c 8000 android-test.log | sed 's/$/%0A/' | tr -d '\n')
             fi
             echo "::error title=Échec des tests Android::$ERR"
+            TAIL=$(tail -c 7000 android-test.log | sed 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Fin du log Android::$TAIL"
+            if [ -d android/app/build/test-results ]; then
+              RES=$(find android/app/build/test-results -name '*.xml' -exec grep -H -o 'tests="[0-9]*"[^>]*failures="[0-9]*"[^>]*errors="[0-9]*"' {} \; | head -20 | sed 's/$/%0A/' | tr -d '\n')
+              if [ -n "$RES" ]; then
+                echo "::error title=Résultats de tests::$RES"
+              fi
+            fi
             exit 1
           fi
 
