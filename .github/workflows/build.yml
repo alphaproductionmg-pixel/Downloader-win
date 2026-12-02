@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   test:
-    name: Tests (moteur)
+    name: Tests (moteur web)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +62,7 @@ jobs:
           7z a dist/OpenDM-Portable.zip dist/OpenDM-win32-x64 >/dev/null
           ls -la dist
 
-      - name: Publier l'artefact
+      - name: Publier l'artefact Windows
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -72,12 +72,92 @@ jobs:
             dist/*.zip
           if-no-files-found: error
 
-      - name: Créer la release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+  android:
+    name: Construction Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java (Temurin 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Clé de signature (keystore éphémère)
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.jks -alias opendm \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass opendm-ci -keypass opendm-ci \
+            -dname "CN=OpenDM, O=OpenDM, C=MG"
+
+      - name: Tests unitaires du moteur
         shell: bash
+        run: |
+          set -o pipefail
+          if gradle -p android testDebugUnitTest 2>&1 | tee android-test.log; then
+            exit 0
+          else
+            ERR=$(grep -iE "^e:|error:|FAILED|Exception" android-test.log | tail -60 | sed 's/$/%0A/' | tr -d '\n')
+            echo "::error title=Échec des tests Android::$ERR"
+            exit 1
+          fi
+
+      - name: Construction de l'APK (release signé)
+        id: apk
+        shell: bash
+        env:
+          OPENDM_KEYSTORE: ${{ github.workspace }}/release.jks
+          OPENDM_KS_PASS: opendm-ci
+          OPENDM_KEY_ALIAS: opendm
+          OPENDM_KEY_PASS: opendm-ci
+        run: |
+          set -o pipefail
+          if gradle -p android assembleRelease 2>&1 | tee android-build.log; then
+            mkdir -p dist
+            VER=$(node -p "require('./package.json').version")
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/OpenDM-Android-$VER.apk"
+            ls -la dist
+            exit 0
+          else
+            ERR=$(grep -iE "^e:|error:|FAILED|Exception|What went wrong" -A3 android-build.log | tail -80 | sed 's/$/%0A/' | tr -d '\n')
+            if [ -z "$ERR" ]; then
+              ERR=$(tail -c 8000 android-build.log | sed 's/$/%0A/' | tr -d '\n')
+            fi
+            echo "::error title=Échec de la construction Android::$ERR"
+            exit 1
+          fi
+
+      - name: Publier l'artefact Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenDM-Android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Release GitHub
+    needs: [build, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger les artefacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Créer la release avec les 3 fichiers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          ls -laR dist
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "OpenDM $TAG" --generate-notes
-          gh release upload "$TAG" dist/*.exe --clobber
+          gh release upload "$TAG" dist/OpenDM-Windows-x64/*.exe dist/OpenDM-Windows-x64/*.zip dist/OpenDM-Android/*.apk --clobber

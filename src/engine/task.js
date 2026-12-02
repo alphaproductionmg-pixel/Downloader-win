@@ -477,7 +477,7 @@ class DownloadTask extends EventEmitter {
         }
       };
       for (const seg of plans) {
-        this._runSegmentWorker(seg).then(doneOne, (err) => {
+        this._runSegmentWorker(seg.index).then(doneOne, (err) => {
           if (!firstErr) firstErr = err;
           if (!this._fatal && !this._pause && !this._abort) {
             this._fatal = err;
@@ -489,11 +489,17 @@ class DownloadTask extends EventEmitter {
     });
   }
 
-  /** Boucle d'essais d'un segment : fetch → vérification → retry avec backoff. */
-  async _runSegmentWorker(seg) {
+  /**
+   * Boucle d'essais d'un segment : fetch → vérification → retry avec backoff.
+   * Le segment est re-résolu à chaque itération (le plan peut être reconstruit
+   * pendant l'exécution, p. ex. après une remise à zéro sur serveur sans plage).
+   */
+  async _runSegmentWorker(index) {
     let attempts = 0;
     for (;;) {
       if (this._stopped()) return;
+      const seg = this._segPlans[index];
+      if (!seg) return;
       try {
         await this._fetchSegment(seg);
         if (this._stopped()) return;
@@ -534,6 +540,7 @@ class DownloadTask extends EventEmitter {
         if (cr && cr.start != null && cr.start !== from) {
           res.destroy();
           if (cr.start === 0 && from > 0) {
+            seg.received = 0; // le segment repart de zéro avec la progression totale
             await this._resetProgress();
             return;
           }
@@ -552,6 +559,7 @@ class DownloadTask extends EventEmitter {
           // Le serveur ignore la plage et renvoie tout depuis le début :
           // on remet à zéro puis on retentera.
           res.destroy();
+          seg.received = 0; // le segment (courant) repart de zéro
           await this._resetProgress();
           return;
         }

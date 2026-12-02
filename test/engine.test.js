@@ -307,6 +307,33 @@ test('annulation supprime le fichier partiel', async () => {
 
 // --------------------------------------------------------------- manager
 
+test('pause/reprise contre un serveur SANS Range reste correct', async () => {
+  const { server, data } = createTestServer({ range: false, size: 2 * 1024 * 1024, slow: true });
+  const port = await listen(server);
+  const dir = await tmpDir();
+  try {
+    const task = new DownloadTask({
+      url: `http://127.0.0.1:${port}/file.bin`,
+      dir,
+      segments: 4
+    });
+    const running = task.start();
+    await waitFor(() => task.received > 32 * 1024, { label: 'premiers octets' });
+    task.pause();
+    await running;
+    assert.equal(task.status, 'paused');
+
+    await task.start(); // reprise : le serveur renverra 200 depuis 0 → remise à zéro propre
+    assert.equal(task.status, 'completed', task.error);
+    assert.equal(task.received, data.length);
+    const got = await fsp.readFile(task.finalPath);
+    assert.equal(sha256(got), sha256(data), 'contenu intact après reprise sans Range');
+  } finally {
+    server.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('manager : concurrence plafonnée respectée', async () => {
   const { server } = createTestServer({ size: 1024 * 1024 });
   const port = await listen(server);

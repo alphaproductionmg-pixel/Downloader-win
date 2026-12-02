@@ -1,11 +1,23 @@
-# ⬇ OpenDM — Gestionnaire de téléchargements illimité pour Windows
+# ⬇ OpenDM — Gestionnaire de téléchargements illimité (Windows + Android)
 
-**OpenDM** est un gestionnaire de téléchargements pour Windows, inspiré des fonctionnalités
-des grands gestionnaires du type 1DM+, mais **sans aucune de leurs limites** :
-pas de publicité, pas de compte, pas de plafond de téléchargements simultanés,
+**OpenDM** est un gestionnaire de téléchargements pour **Windows et Android**, inspiré
+des fonctionnalités des grands gestionnaires du type 1DM+, mais **sans aucune de leurs
+limites** : pas de publicité, pas de compte, pas de plafond de téléchargements simultanés,
 pas de restriction de fichiers. Le tout est **original** : le code, l'interface et
 les ressources ont été écrits de zéro (projet indépendant, sans affiliation avec 1DM+
 ou tout autre produit tiers).
+
+## 📱 Versions
+
+| Plateforme | Technologie | Livrable CI |
+|---|---|---|
+| **Windows** | Electron + moteur Node.js | `OpenDM-Setup-x.y.z.exe`, `OpenDM-Portable-x.y.z.exe` |
+| **Android** (8.0+, minSdk 26) | Kotlin natif + vues Material | `OpenDM-Android-x.y.z.apk` (signé) |
+
+Les deux partagent la **même logique** : multi-segments, pause/reprise persistante,
+concurrence illimitée, retries avec backoff, repli mono-connexion, navigateur intégré
+(Windows : navigateur complet ; Android : WebView avec capture des téléchargements),
+notifications et historique.
 
 ## ✨ Fonctionnalités
 
@@ -38,11 +50,13 @@ automatiquement par GitHub Actions à chaque version :
 
 ## 🛠️ Compilation depuis les sources
 
+### Windows / web
+
 Prérequis : [Node.js](https://nodejs.org) ≥ 20.
 
 ```bash
 npm ci            # installe les dépendances (dont Electron)
-npm test          # lance la suite de tests du moteur (14 tests)
+npm test          # lance la suite de tests du moteur (15 tests)
 npm start         # lance l'application en mode développement
 npm run build:win # construit l'installateur + la version portable (Windows)
 npm run pack:win  # variante : dossier exécutable sans installateur
@@ -52,6 +66,18 @@ Sur un poste Windows, `npm run build:win` produit dans `dist/` :
 
 - `OpenDM-Setup-<version>.exe` — installateur NSIS
 - `OpenDM-Portable-<version>.exe` — exécutable portable
+
+### Android
+
+Prérequis : JDK 17 + Gradle 8.9 (ou `gradle wrapper` pour générer le wrapper).
+
+```bash
+gradle -p android testDebugUnitTest   # tests unitaires du moteur
+gradle -p android assembleDebug       # APK de debug
+gradle -p android assembleRelease     # APK release signé (avec OPENDM_KEYSTORE…)
+```
+
+L'APK est produit dans `android/app/build/outputs/apk/`.
 
 ## 🧪 Tests
 
@@ -69,27 +95,30 @@ persistance après redémarrage, validation d'URL.
 ## 🏗️ Architecture
 
 ```
-src/
-├── engine/            # Moteur 100 % Node (testable sans Electron)
-│   ├── task.js        # Tâche : probe HTTP, plan de segments, écriture, reprise
-│   ├── manager.js     # File d'attente, concurrence, persistance, historique
-│   ├── limiter.js     # Limitation de vitesse globale (seau de jetons)
-│   └── util.js        # Noms de fichiers, en-têtes, URLs
-├── main/              # Processus principal Electron
-│   ├── main.js        # Fenêtre, IPC, presse-papiers, notifications, capture web
-│   └── preload.js     # Pont sûr renderer ↔ main (contextBridge)
-└── renderer/          # Interface (HTML/CSS/JS pur, thème sombre/clair)
-    ├── index.html
-    ├── styles.css
-    ├── app.js
-    └── start.html     # Page d'accueil du navigateur intégré
-test/
-└── engine.test.js     # Tests d'intégration du moteur (node:test)
+src/                          # Application Windows (Electron)
+├── engine/                   # Moteur 100 % Node (testable sans Electron)
+│   ├── task.js               # Tâche : probe HTTP, plan de segments, écriture, reprise
+│   ├── manager.js            # File d'attente, concurrence, persistance, historique
+│   ├── limiter.js            # Limitation de vitesse globale (seau de jetons)
+│   └── util.js               # Noms de fichiers, en-têtes, URLs
+├── main/                     # Processus principal Electron (fenêtre, IPC, capture web)
+└── renderer/                 # Interface web (HTML/CSS/JS)
+
+android/                      # Application Android (Kotlin natif)
+└── app/src/
+    ├── main/java/…/engine/   # Moteur JVM pur : Fetcher, DownloadTask, Manager
+    ├── main/java/…/ui/       # Fragments : Téléchargements, Navigateur, Historique, Réglages
+    ├── main/java/…/service/  # Service de premier plan (notification de progression)
+    └── test/java/…/engine/   # Tests unitaires du moteur (miror des tests Node)
+
+test/engine.test.js           # Tests d'intégration du moteur web (node:test)
+.github/workflows/build.yml   # CI : tests + builds Windows & Android + releases
 ```
 
-**Flux d'un téléchargement** : `renderer` → IPC → `DownloadManager.add()` →
-`DownloadTask` (HEAD/GET de sondage → découpage en N segments → écriture `pwrite`
-aux offsets → progression → renommage final) → historique + notifications.
+**Flux d'un téléchargement** (identique des deux côtés) : entrée utilisateur →
+file d'attente illimitée/plafonnée → `probe` HTTP (HEAD puis plage 0-0) →
+découpage en N segments → écriture aux offsets → progression → renommage final →
+historique + notifications.
 
 ## ⚙️ Réglages
 
