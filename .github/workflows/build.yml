@@ -160,7 +160,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -e
           TAG="${GITHUB_REF_NAME}"
           ls -laR dist
+          shopt -s nullglob
+          FILES=(dist/OpenDM-Windows-x64/*.exe dist/OpenDM-Android/*.apk)
+          ZIP=(dist/OpenDM-Windows-x64/*.zip)
+          if [ ${#ZIP[@]} -gt 0 ]; then FILES+=("${ZIP[@]}"); fi
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "::error title=Release::aucun fichier d'artefact trouvé"
+            ls -laR dist
+            exit 1
+          fi
+          echo "Fichiers : ${FILES[*]}"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "OpenDM $TAG" --generate-notes
-          gh release upload "$TAG" dist/OpenDM-Windows-x64/*.exe dist/OpenDM-Windows-x64/*.zip dist/OpenDM-Android/*.apk --clobber
+          if ! gh release upload "$TAG" "${FILES[@]}" --clobber; then
+            echo "::error title=Échec de l'upload des fichiers de release::${FILES[*]}"
+            exit 1
+          fi
+          echo "Release $TAG publiée avec ${#FILES[@]} fichier(s)"
