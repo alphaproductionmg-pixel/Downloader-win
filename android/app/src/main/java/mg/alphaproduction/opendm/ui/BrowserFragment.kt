@@ -1,11 +1,14 @@
 package mg.alphaproduction.opendm.ui
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.Message
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +20,8 @@ import androidx.fragment.app.Fragment
 import mg.alphaproduction.opendm.R
 import mg.alphaproduction.opendm.engine.Files
 import mg.alphaproduction.opendm.engine.Manager
+import mg.alphaproduction.opendm.util.AdBlock
+import java.io.ByteArrayInputStream
 
 class BrowserFragment : Fragment() {
 
@@ -63,6 +68,7 @@ class BrowserFragment : Fragment() {
         webView?.apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.setSupportMultipleWindows(true)
             settings.mediaPlaybackRequiresUserGesture = false
             settings.userAgentString =
                 "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -72,6 +78,8 @@ class BrowserFragment : Fragment() {
                     request: WebResourceRequest?
                 ): Boolean {
                     val url = request?.url?.toString() ?: return false
+                    // Navigation vers une pub/traqueur → on n'y va pas.
+                    if (AdBlock.isBlocked(url)) return true
                     if (Files.hasDownloadableExt(url)) {
                         download(url, null)
                         return true
@@ -79,8 +87,21 @@ class BrowserFragment : Fragment() {
                     return false
                 }
 
+                // Filtre les requêtes sous-jacentes (images, iframes, pixels…).
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
+                    val url = request?.url?.toString() ?: return null
+                    if (!AdBlock.isBlocked(url)) return null
+                    return WebResourceResponse(
+                        "text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))
+                    )
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     urlInput.setText(url ?: "")
+                    view?.evaluateJavascript(AdBlock.cosmeticJs(), null)
                 }
             }
             webChromeClient = object : android.webkit.WebChromeClient() {
@@ -88,6 +109,29 @@ class BrowserFragment : Fragment() {
                     this@BrowserFragment.progress.setProgress(newProgress)
                     this@BrowserFragment.progress.visibility =
                         if (newProgress >= 100) View.INVISIBLE else View.VISIBLE
+                }
+
+                // Pop-up : les pubs sont avales, les liens normaux s'ouvrent
+                // dans l'onglet courant.
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: Message?
+                ): Boolean {
+                    val transport = resultMsg?.obj as? WebView.WebTransport ?: return false
+                    val ctx = view?.context ?: return false
+                    val temp = WebView(ctx)
+                    temp.webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(v: WebView?, url: String?, favicon: Bitmap?) {
+                            v?.stopLoading()
+                            if (url != null && url.startsWith("http") && !AdBlock.isBlocked(url)) {
+                                webView?.loadUrl(url)
+                            }
+                        }
+                    }
+                    transport.webView = temp
+                    return true
                 }
             }
             // Toute demande de téléchargement du WebView est capturée.

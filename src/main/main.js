@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const { DownloadManager } = require('../engine/manager');
 const util = require('../engine/util');
+const { isBlocked } = require('./adblock');
 
 let win = null;
 let manager = null;
@@ -36,6 +37,21 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
+}
+
+// --------------------------------------- bloqueur de pubs (webview + app)
+
+function hookAdBlock(sess) {
+  try {
+    sess.webRequest.onBeforeRequest((details, callback) => {
+      try {
+        if (isBlocked(details.url)) return callback({ cancel: true });
+      } catch (_) { /* URL illisible → on laisse passer */ }
+      callback({});
+    });
+  } catch (err) {
+    console.error('hookAdBlock :', err);
+  }
 }
 
 // ------------------------------------------- téléchargements issus du webview
@@ -238,12 +254,23 @@ if (!gotLock) {
     registerIpc();
     hookSessionDownloads(session.defaultSession);
     hookSessionDownloads(session.fromPartition('persist:opendm-browser'));
+    hookAdBlock(session.defaultSession);
+    hookAdBlock(session.fromPartition('persist:opendm-browser'));
 
     app.on('web-contents-created', (_e, wc) => {
       if (wc.getType() === 'webview') {
         wc.setWindowOpenHandler(({ url }) => {
+          // Pop-up publicitaire → avale silencieusement ; lien normal → même onglet.
+          if (isBlocked(url)) return { action: 'deny' };
           if (/^https?:/i.test(url)) wc.loadURL(url);
           return { action: 'deny' };
+        });
+        // Empêche la page (ou une redirection) de forcer la navigation vers une pub.
+        wc.on('will-navigate', (event, url) => {
+          if (isBlocked(url)) event.preventDefault();
+        });
+        wc.on('will-redirect', (event, url) => {
+          if (isBlocked(url)) event.preventDefault();
         });
       }
     });

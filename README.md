@@ -26,6 +26,7 @@ notifications et historique.
 | ⚡ **Téléchargement multi-segments** | Jusqu'à 32 connexions par fichier (8 par défaut), reprise automatique en cas de coupure |
 | ♾️ **Concurrence illimitée** | « Simultanés = 0 » → **aucune limite** : lancez autant de téléchargements que vous voulez |
 | 🌐 **Navigateur intégré** | Navigation complète + capture automatique des fichiers sur lesquels vous cliquez |
+| 🚫 **Bloqueur de pubs & traqueurs** | Listes intégrées : réseaux publicitaires, pixels de suivi et pop-ups bloqués (Windows + Android) |
 | 🔗 **Captureur de liens** | Bouton « Liens » (Windows) : récupère tous les liens d'une page, cochez et téléchargez **sans limite** |
 | ⏸️ **Pause / Reprise** | L'état est conservé même après fermeture ou crash de l'application |
 | 📋 **Presse-papiers** | Collez une URL ailleurs, OpenDM la détecte et propose de la télécharger |

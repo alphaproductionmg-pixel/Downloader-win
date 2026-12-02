@@ -378,6 +378,18 @@ webview.addEventListener('did-stop-loading', () => {
 });
 webview.addEventListener('did-navigate', (e) => { $('#bUrl').value = e.url; });
 webview.addEventListener('did-navigate-in-page', (e) => { $('#bUrl').value = e.url; });
+
+// ------------------------------------- CSS anti-pub (emplacements vides)
+const AD_CSS = [
+  'ins.adsbygoogle', '.adsbygoogle', 'ins[id^="aswift_"]', 'iframe[id^="aswift_"]',
+  'div[id^="div-gpt-ad"]', 'div[id^="google_ads"]', '.ad-banner', '.ad-container',
+  '.ads-wrapper', '.ads-container', '[data-ad-slot]', '[data-ad-client]',
+  '.sponsored-post', '.taboola', '.OUTBRAIN', '.outbrain', 'amp-ad',
+  '.sticky-ad', '#sticky-ad'
+].join(',');
+webview.addEventListener('did-finish-load', () => {
+  try { Promise.resolve(webview.insertCSS(AD_CSS)).catch(() => {}); } catch (_) { /* ignore */ }
+});
 webview.addEventListener('page-title-updated', (e) => {
   document.title = e.title ? `${e.title} — OpenDM` : 'OpenDM';
 });
