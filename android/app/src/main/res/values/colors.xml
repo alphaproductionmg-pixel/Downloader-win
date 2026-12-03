@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#4F8CFF</color>
+    <color name="primary_dark">#3A6FD8</color>
+    <color name="accent">#9B5CFF</color>
+    <color name="bg">#0F1420</color>
+    <color name="surface">#151C2C</color>
+    <color name="on_surface">#E8EDF7</color>
+    <color name="dim">#93A0B8</color>
+    <color name="ok">#2ECC8F</color>
+    <color name="err">#FF5C7A</color>
+    <color name="warn">#F5A623</color>
+    <color name="bar_bg">#232C44</color>
+</resources>

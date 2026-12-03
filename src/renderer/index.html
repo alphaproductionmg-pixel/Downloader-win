@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'self'">
+  <title>OpenDM</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ============================ EN-TÊTE ============================ -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#g)"/>
+          <path d="M16 7v11m0 0l-5-5m5 5l5-5" stroke="#fff" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M9 22h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4f8cff"/>
+              <stop offset="1" stop-color="#9b5cff"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="brand-text">
+          <strong>OpenDM</strong>
+          <span>Téléchargeur illimité</span>
+        </div>
+      </div>
+
+      <div class="global-stats">
+        <span id="globalSpeed" class="global-speed">0 o/s</span>
+        <span id="globalCounts" class="global-counts"></span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn ghost" id="btnAddUrl" title="Ajouter une URL (Ctrl+U)">＋ URL</button>
+        <button class="btn ghost" id="btnPauseAll" title="Tout mettre en pause">⏸ Tout</button>
+        <button class="btn ghost" id="btnResumeAll" title="Tout reprendre">▶ Tout</button>
+        <button class="btn ghost icon" id="btnTheme" title="Changer de thème">◐</button>
+      </div>
+    </header>
+
+    <!-- ============================= ONGLETS =========================== -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="downloads" role="tab">⬇ Téléchargements
+        <span class="badge" id="badgeDownloads" hidden>0</span></button>
+      <button class="tab" data-tab="browser" role="tab">🌐 Navigateur</button>
+      <button class="tab" data-tab="history" role="tab">🕒 Historique</button>
+      <button class="tab" data-tab="settings" role="tab">⚙ Paramètres</button>
+    </nav>
+
+    <main>
+      <!-- ========================= TÉLÉCHARGEMENTS ===================== -->
+      <section id="view-downloads" class="view active">
+        <div class="quick-add">
+          <input id="quickUrl" type="text" spellcheck="false"
+                 placeholder="Collez une URL à télécharger… (http:// ou https://)">
+          <button class="btn primary" id="btnQuickAdd">Télécharger</button>
+          <button class="btn ghost" id="btnImport" title="Importer une liste d'URLs (une par ligne)">Importer…</button>
+        </div>
+
+        <div class="filters" id="filters">
+          <button class="chip active" data-filter="all">Tous</button>
+          <button class="chip" data-filter="active">En cours</button>
+          <button class="chip" data-filter="queued">En attente</button>
+          <button class="chip" data-filter="paused">En pause</button>
+          <button class="chip" data-filter="completed">Terminés</button>
+          <button class="chip" data-filter="error">Erreurs</button>
+          <span class="spacer"></span>
+          <button class="btn small ghost" id="btnClearDone">Effacer les terminés</button>
+        </div>
+
+        <div id="downloadList" class="dl-list" tabindex="0"></div>
+
+        <div id="emptyState" class="empty" hidden>
+          <div class="empty-icon">⬇</div>
+          <h2>Aucun téléchargement</h2>
+          <p>Collez une URL ci-dessus, glissez-déposez des liens ici,<br>
+             ou utilisez le <strong>onNavigateur intégré</strong> pour capturer les fichiers.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="btnEmptyAdd">Ajouter une URL</button>
+            <button class="btn ghost" id="btnEmptyBrowser">Ouvrir le navigateur</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== NAVIGATEUR ======================== -->
+      <section id="view-browser" class="view">
+        <div class="browser-bar">
+          <button class="btn icon ghost" id="bBack" title="Retour">←</button>
+          <button class="btn icon ghost" id="bForward" title="Avant">→</button>
+          <button class="btn icon ghost" id="bReload" title="Recharger">⟳</button>
+          <button class="btn icon ghost" id="bHome" title="Accueil">⌂</button>
+          <input id="bUrl" type="text" spellcheck="false" placeholder="Adresse du site…">
+          <button class="btn ghost" id="bGrab" title="Récupérer les liens de la page">🔗 Liens</button>
+          <button class="btn ghost" id="bDl" title="Télécharger l'adresse courante">⬇</button>
+        </div>
+        <div class="browser-progress"><div id="bProgress"></div></div>
+        <webview id="webview"
+                 src="start.html"
+                 partition="persist:opendm-browser"
+                 allowpopups
+                 useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">
+        </webview>
+      </section>
+
+      <!-- =========================== HISTORIQUE ======================== -->
+      <section id="view-history" class="view">
+        <div class="filters">
+          <input id="historySearch" class="search" type="search" placeholder="Rechercher dans l'historique…">
+          <span class="spacer"></span>
+          <button class="btn small ghost" id="btnClearHistory">Vider l'historique</button>
+        </div>
+        <div id="historyList" class="dl-list"></div>
+        <div id="historyEmpty" class="empty" hidden>
+          <div class="empty-icon">🕒</div>
+          <h2>Historique vide</h2>
+          <p>Les fichiers terminés apparaîtront ici.</p>
+        </div>
+      </section>
+
+      <!-- =========================== RÉGLAGES ========================= -->
+      <section id="view-settings" class="view">
+        <div class="settings-grid">
+          <div class="card">
+            <h3>📁 Dossier de téléchargement</h3>
+            <div class="row">
+              <input id="setDir" type="text" readonly placeholder="Dossier…">
+              <button class="btn ghost" id="btnPickDir">Parcourir…</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>⚡ Performances</h3>
+            <label class="field">
+              <span>Segments par téléchargement <em id="segVal"></em></span>
+              <input id="setSegments" type="range" min="1" max="32" step="1">
+            </label>
+            <label class="field">
+              <span>Téléchargements simultanés <em id="concVal"></em></span>
+              <input id="setConcurrent" type="number" min="0" max="100" step="1">
+              <small>0 = illimité (aucune limite !)</small>
+            </label>
+            <label class="field">
+              <span>Limite de vitesse globale (ko/s) <em id="limitVal"></em></span>
+              <input id="setLimit" type="number" min="0" step="64">
+              <small>0 = illimitée</small>
+            </label>
+            <label class="field">
+              <span>Tentatives avant échec</span>
+              <input id="setRetries" type="number" min="0" max="50" step="1">
+            </label>
+          </div>
+
+          <div class="card">
+            <h3>🔔 Comportement</h3>
+            <label class="switch"><input id="setClipboard" type="checkbox"><span></span>
+              Surveiller le presse-papiers (colle = détection auto)</label>
+            <label class="switch"><input id="setNotifications" type="checkbox"><span></span>
+              Notifications de fin de téléchargement</label>
+            <label class="switch"><input id="setThemeDark" type="checkbox"><span></span>
+              Thème sombre</label>
+          </div>
+
+          <div class="card">
+            <h3>ℹ️ À propos</h3>
+            <p class="about">
+              <strong>OpenDM</strong> — gestionnaire de téléchargements pour Windows.<br>
+              Multi-segments, reprise, navigateur intégré, capture de liens,
+              <strong>sans publicité, sans compte, sans limites</strong>.
+            </p>
+            <p class="about muted">Version <span id="aboutVersion">—</span> · Licence MIT</p>
+            <div class="row">
+              <button class="btn ghost" id="btnOpenState">Ouvrir le dossier</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================= PIED ============================= -->
+    <footer class="statusbar">
+      <span id="statusLeft">Prêt</span>
+      <span class="spacer"></span>
+      <span id="statusRight">0 o/s</span>
+    </footer>
+  </div>
+
+  <!-- ============================ MODALES ============================ -->
+  <div id="modalAdd" class="modal" hidden>
+    <div class="modal-box">
+      <h3>Ajouter des URL(s)</h3>
+      <p class="muted">Une URL par ligne — aucune limite de nombre.</p>
+      <textarea id="addUrls" rows="8" spellcheck="false"
+                placeholder="https://exemple.com/fichier.zip"></textarea>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close="modalAdd">Annuler</button>
+        <button class="btn primary" id="btnAddConfirm">Ajouter à la file</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalGrab" class="modal" hidden>
+    <div class="modal-box wide">
+      <h3>Liens de la page</h3>
+      <p class="muted" id="grabHint">Sélectionnez les liens à télécharger.</p>
+      <div class="grab-tools">
+        <button class="btn small ghost" id="btnGrabAll">Tout cocher</button>
+        <button class="btn small ghost" id="btnGrabFiles">Cocher les fichiers</button>
+        <button class="btn small ghost" id="btnGrabNone">Tout décocher</button>
+      </div>
+      <div id="grabList" class="grab-list"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close="modalGrab">Fermer</button>
+        <button class="btn primary" id="btnGrabConfirm">Télécharger la sélection</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="snack" class="snack" hidden>
+    <span id="snackText"></span>
+    <button class="btn small primary" id="snackAction">Télécharger</button>
+    <button class="btn small ghost" id="snackClose">✕</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

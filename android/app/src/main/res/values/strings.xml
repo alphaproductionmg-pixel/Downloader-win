@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenDM</string>
+    <string name="tagline">Téléchargeur illimité</string>
+    <string name="nav_downloads">Téléchargements</string>
+    <string name="nav_browser">Navigateur</string>
+    <string name="nav_history">Historique</string>
+    <string name="nav_settings">Réglages</string>
+    <string name="quick_hint">Collez une URL à télécharger…</string>
+    <string name="btn_add">Ajouter</string>
+    <string name="btn_pause_all">⏸ Tout</string>
+    <string name="btn_resume_all">▶ Tout</string>
+    <string name="btn_clear_done">🗑 Terminés</string>
+    <string name="empty_downloads">Aucun téléchargement\nCollez une URL ou utilisez le navigateur pour capturer des fichiers.</string>
+    <string name="empty_history">Historique vide</string>
+    <string name="url_hint">Adresse du site…</string>
+    <string name="notif_channel_downloads">Téléchargements</string>
+    <string name="notif_channel_done">Fin de téléchargement</string>
+    <string name="notif_done_title">Téléchargement terminé</string>
+    <string name="notif_fail_title">Échec du téléchargement</string>
+    <string name="settings_dir">Dossier de téléchargement</string>
+    <string name="settings_reset_dir">Réinitialiser</string>
+    <string name="settings_segments">Segments par téléchargement</string>
+    <string name="settings_concurrent">Téléchargements simultanés (0 = illimité)</string>
+    <string name="settings_limit">Limite de vitesse (ko/s, 0 = illimitée)</string>
+    <string name="settings_retries">Tentatives avant échec</string>
+    <string name="settings_notif">Notifications</string>
+    <string name="settings_clipboard">Détecter les URL du presse-papiers</string>
+    <string name="settings_blocked">Domaines bloqués</string>
+    <string name="settings_clear_blocked">Débloquer tout</string>
+    <string name="settings_about">OpenDM — gestionnaire de téléchargements illimité, sans publicité ni compte. Licence MIT.</string>
+</resources>
