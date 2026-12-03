@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.materialswitch.MaterialSwitch
 import mg.alphaproduction.opendm.R
 import mg.alphaproduction.opendm.engine.Manager
+import mg.alphaproduction.opendm.util.BlockedHosts
 
 class SettingsFragment : Fragment() {
 
@@ -65,6 +66,23 @@ class SettingsFragment : Fragment() {
         clipboard.setOnCheckedChangeListener { _, checked ->
             val value = checked
             Manager.get(requireContext()).updateSettings { this.clipboard = value }
+        }
+
+        // Domaines bloqués définitivement via le dialogue « lien extérieur ».
+        val blockedLabel = view.findViewById<TextView>(R.id.setBlockedLabel)
+        fun refreshBlocked() {
+            blockedLabel.text =
+                getString(R.string.settings_blocked) + " (" + BlockedHosts.count() + ")"
+        }
+        refreshBlocked()
+        view.findViewById<Button>(R.id.btnClearBlocked).setOnClickListener {
+            BlockedHosts.clear(requireContext())
+            refreshBlocked()
+            Toast.makeText(
+                requireContext(),
+                "Tous les domaines ont été débloqués",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         view.findViewById<Button>(R.id.btnResetDir).setOnClickListener {

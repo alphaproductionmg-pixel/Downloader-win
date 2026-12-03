@@ -72,6 +72,7 @@ class BrowserFragment : Fragment() {
         webView = view.findViewById(R.id.webView)
         urlInput = view.findViewById(R.id.bUrl)
         progress = view.findViewById(R.id.bProgress)
+        linkDialogShowing = false
 
         view.findViewById<TextView>(R.id.bBack).setOnClickListener {
             webView?.takeIf { it.canGoBack() }?.goBack()
@@ -131,6 +132,10 @@ class BrowserFragment : Fragment() {
                         download(url, null)
                         return true
                     }
+                    // Redirections automatiques (google.com → www…) : jamais de
+                    // dialogue et jamais de blocage — sinon la navigation meurt
+                    // et la demande tourne en boucle (aucun site ne s'ouvre).
+                    if (request?.isRedirect == true) return false
                     // Lien extérieur après clic → on montre l'URL et on demande :
                     // Ouvrir ou Bloquer définitivement.
                     if (isExternal(view?.url, url)) {
@@ -150,6 +155,12 @@ class BrowserFragment : Fragment() {
                     return WebResourceResponse(
                         "text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))
                     )
+                }
+
+                override fun onPageStarted(view: WebView?, url: String?) {
+                    // Filet de sécurité : une page qui se charge prouve qu'aucune
+                    // navigation n'est gelée par un dialogue oublié.
+                    linkDialogShowing = false
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -198,28 +209,40 @@ class BrowserFragment : Fragment() {
 
     /** Affiche l'URL du lien et demande : Ouvrir ou Bloquer définitivement. */
     private fun confirmExternalLink(url: String) {
-        val ctx = context ?: return
-        if (linkDialogShowing || view == null) return
-        linkDialogShowing = true
-        val host = AdBlock.hostOf(url) ?: url
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("🔗 Lien extérieur")
-            .setMessage(
-                "Un clic a demandé l'ouverture de ce lien :\n\n$url\n\n" +
-                    "Voulez-vous l'ouvrir, ou bloquer définitivement ce domaine ?"
-            )
-            .setPositiveButton("Ouvrir") { _, _ ->
-                linkDialogShowing = false
+        if (linkDialogShowing) return
+        try {
+            val ctx = context
+            if (ctx == null || view == null) {
+                // Pas de contexte pour le dialogue → on ouvre quand même le lien.
                 webView?.loadUrl(url)
+                return
             }
-            .setNegativeButton("Bloquer définitivement") { _, _ ->
-                linkDialogShowing = false
-                BlockedHosts.add(ctx, host)
-                Toast.makeText(ctx, "🚫 Domaine bloqué définitivement : $host", Toast.LENGTH_SHORT)
-                    .show()
-            }
-            .setOnCancelListener { linkDialogShowing = false }
-            .show()
+            linkDialogShowing = true
+            val host = AdBlock.hostOf(url) ?: url
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle("🔗 Lien extérieur")
+                .setMessage(
+                    "Un clic a demandé l'ouverture de ce lien :\n\n$url\n\n" +
+                        "Voulez-vous l'ouvrir, ou bloquer définitivement ce domaine ?"
+                )
+                .setPositiveButton("Ouvrir") { _, _ ->
+                    webView?.loadUrl(url)
+                }
+                .setNegativeButton("Bloquer définitivement") { _, _ ->
+                    BlockedHosts.add(ctx, host)
+                    Toast.makeText(
+                        ctx, "🚫 Domaine bloqué : $host — Réglages pour débloquer",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                // Tous les chemins de fermeture libèrent la navigation.
+                .setOnDismissListener { linkDialogShowing = false }
+                .show()
+        } catch (e: Exception) {
+            // Dialogue impossible → on n'empêche jamais l'utilisateur de naviguer.
+            linkDialogShowing = false
+            webView?.loadUrl(url)
+        }
     }
 
     // ------------------------------------------------- vidéos détectées

@@ -67,6 +67,18 @@ object BlockedHosts {
         }
     }
 
+    /** Débloque tous les domaines (réglages). */
+    fun clear(context: Context) {
+        synchronized(lock) {
+            hosts = mutableSetOf()
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY)
+                .apply()
+        }
+    }
+
     /** Nombre de domaines bloqués (diagnostic). */
     fun count(): Int = synchronized(lock) { hosts?.size ?: 0 }
 }

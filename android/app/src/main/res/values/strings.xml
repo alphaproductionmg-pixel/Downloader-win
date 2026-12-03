@@ -26,5 +26,7 @@
     <string name="settings_retries">Tentatives avant échec</string>
     <string name="settings_notif">Notifications</string>
     <string name="settings_clipboard">Détecter les URL du presse-papiers</string>
+    <string name="settings_blocked">Domaines bloqués</string>
+    <string name="settings_clear_blocked">Débloquer tout</string>
     <string name="settings_about">OpenDM — gestionnaire de téléchargements illimité, sans publicité ni compte. Licence MIT.</string>
 </resources>
