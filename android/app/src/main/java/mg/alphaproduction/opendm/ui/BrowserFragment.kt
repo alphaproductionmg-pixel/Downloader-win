@@ -1,6 +1,7 @@
 package mg.alphaproduction.opendm.ui
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -157,7 +158,7 @@ class BrowserFragment : Fragment() {
                     )
                 }
 
-                override fun onPageStarted(view: WebView?, url: String?) {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                     // Filet de sécurité : une page qui se charge prouve qu'aucune
                     // navigation n'est gelée par un dialogue oublié.
                     linkDialogShowing = false
